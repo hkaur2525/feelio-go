@@ -1,0 +1,46 @@
+.env
+.env.*
+!.env.example
+/bin/
+*.test
+coverage.out
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/*
+!frontend/out/.gitkeep
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+.DS_Store
+.devdb/
+
+# Unused upstream sample avatars (re-copy from HeadAudio/TalkingHead repos if needed)
+frontend/public/avatars/david.glb
+frontend/public/avatars/julia.glb
+
+# Binaries produced by `go build ./cmd/<tool>` run from the repo root
+/server
+/devdb
+/embedcheck
+/extractcheck
+/kgeval
+/llmcheck
+/feelio
+/cpu.prof
+/mem.prof
+*.out.txt
+
+# Misc large/generated files
+node_modules/
+*.exe
+*.dll
+*.dylib
+*.so
+*.zip
+*.tar.gz
+*.log
+*.sqlite
+*.db
+# Node.js backend port (work in progress, not checked into main for now)
+backend-nodejs/

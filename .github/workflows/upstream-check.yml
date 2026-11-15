@@ -1,0 +1,41 @@
+name: Upstream check
+
+# TalkingHead, three and the vendored HeadAudio build don't announce themselves:
+# this opens an issue when any of them is behind so enhancements aren't missed.
+# Paused: manual runs only. To re-enable the weekly check, restore the schedule:
+#   schedule:
+#     - cron: "0 13 * * 1" # Mondays 13:00 UTC
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compare with upstream
+        id: check
+        run: |
+          set +e
+          scripts/check-upstream.sh --strict | tee report.txt
+          echo "behind=$([ ${PIPESTATUS[0]} -ne 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Open or update the issue
+        if: steps.check.outputs.behind == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Upstream update available (TalkingHead / three / HeadAudio)"
+          body="$(printf 'Automated weekly check. Follow docs/UPGRADING_TALKINGHEAD.md.\n\n```\n%s\n```\n' "$(cat report.txt)")"
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "scale": { "min": 1, "max": 5 },
+  "sections": [
+    {
+      "id": "basics",
+      "title": "Basics",
+      "description": "A few details so the companion can talk at the right level.",
+      "store": "profile",
+      "fields": [
+        {
+          "key": "relationship",
+          "label": "Relationship to you",
+          "type": "select",
+          "options": ["Child", "Teen", "Spouse or partner", "Parent", "Grandparent", "Sibling", "Other relative", "Myself", "Other"],
+          "prompt": "relationship to the account holder"
+        },
+        { "key": "is_student", "label": "Is this person a student?", "type": "bool", "prompt": "is a student" },
+        {
+          "key": "grade",
+          "label": "Which grade or year?",
+          "type": "text",
+          "showIf": { "key": "is_student", "equals": true },
+          "prompt": "grade or year in school"
+        },
+        { "key": "language", "label": "Main language they speak", "type": "text", "prompt": "main language" },
+        {
+          "key": "notes",
+          "label": "Anything else we should know?",
+          "type": "textarea",
+          "hint": "For example diagnoses, sensitivities or recent events. This stays private to your account.",
+          "prompt": "notes from the parent"
+        }
+      ]
+    },
+    {
+      "id": "interests",
+      "title": "Interests",
+      "description": "Things they enjoy. Favourite topics make conversations feel natural.",
+      "store": "interests",
+      "fields": [
+        { "key": "hobbies", "label": "Things they love to do", "type": "list", "prompt": "loves to" },
+        { "key": "favorite_food", "label": "Favourite food", "type": "text", "prompt": "favourite food" },
+        { "key": "favorite_dessert", "label": "Favourite dessert", "type": "text", "prompt": "favourite dessert" },
+        { "key": "music", "label": "Music they like", "type": "text", "prompt": "music" },
+        { "key": "games_sports", "label": "Games or sports", "type": "text", "prompt": "games or sports" },
+        { "key": "shows_books", "label": "Favourite shows, books or characters", "type": "text", "prompt": "favourite shows, books or characters" },
+        { "key": "comfort_activities", "label": "What helps them feel calm or cheered up", "type": "list", "prompt": "feels calm or cheered up by" },
+        { "key": "dislikes", "label": "Things they dislike or find hard", "type": "list", "prompt": "dislikes or finds hard" }
+      ]
+    },
+    {
+      "id": "temperament",
+      "title": "Temperament and emotions",
+      "description": "How they usually react. Answer based on the last few months. There are no right answers.",
+      "store": "psychological_profile",
+      "group": "temperament",
+      "fields": [
+        { "key": "anger_frequency", "label": "Gets angry or irritable", "type": "scale", "low": "Rarely", "high": "Very often", "prompt": "gets angry or irritable" },
+        { "key": "calm_down_speed", "label": "Calms down after being upset", "type": "scale", "low": "Takes a long time", "high": "Calms quickly", "prompt": "calms down after being upset" },
+        { "key": "frustration_tolerance", "label": "Copes when things don't go their way", "type": "scale", "low": "Struggles", "high": "Copes well", "prompt": "copes when things do not go their way" },
+        { "key": "patience", "label": "Patience when waiting or taking turns", "type": "scale", "low": "Low", "high": "High", "prompt": "patience" },
+        { "key": "worry", "label": "Worries or feels anxious", "type": "scale", "low": "Rarely", "high": "Very often", "prompt": "worries or feels anxious" },
+        { "key": "mood_swings", "label": "Mood changes quickly", "type": "scale", "low": "Rarely", "high": "Very often", "prompt": "mood changes quickly" },
+        { "key": "energy", "label": "Energy level", "type": "scale", "low": "Calm and quiet", "high": "Very energetic", "prompt": "energy level" },
+        { "key": "adaptability", "label": "Handles changes in routine", "type": "scale", "low": "Struggles", "high": "Adapts easily", "prompt": "handles changes in routine" },
+        { "key": "sensory_sensitivity", "label": "Sensitive to noise, crowds or touch", "type": "scale", "low": "Not at all", "high": "Very sensitive", "prompt": "sensitive to noise, crowds or touch" }
+      ]
+    },
+    {
+      "id": "communication",
+      "title": "Communication and social life",
+      "description": "How they connect with other people.",
+      "store": "psychological_profile",
+      "group": "communication",
+      "fields": [
+        { "key": "talkativeness", "label": "How talkative are they?", "type": "scale", "low": "Very reserved", "high": "Very talkative", "prompt": "talkativeness" },
+        { "key": "expresses_feelings", "label": "Puts feelings into words", "type": "scale", "low": "Rarely", "high": "Easily", "prompt": "puts feelings into words" },
+        { "key": "active_listener", "label": "Listens when others talk", "type": "scale", "low": "Rarely", "high": "Almost always", "prompt": "listens when others talk" },
+        { "key": "empathy", "label": "Notices and cares about others' feelings", "type": "scale", "low": "Rarely", "high": "Very much", "prompt": "empathy for others" },
+        { "key": "jealousy", "label": "Feels jealous of siblings or friends", "type": "scale", "low": "Rarely", "high": "Very often", "prompt": "feels jealous of siblings or friends" },
+        { "key": "sharing", "label": "Shares and takes turns", "type": "scale", "low": "Finds it hard", "high": "Does so easily", "prompt": "shares and takes turns" },
+        { "key": "shyness", "label": "Shy with new people", "type": "scale", "low": "Not shy", "high": "Very shy", "prompt": "shy with new people" },
+        { "key": "friendships", "label": "Has good friendships", "type": "scale", "low": "Struggles", "high": "Has close friends", "prompt": "quality of friendships" },
+        {
+          "key": "conflict_style",
+          "label": "In a disagreement they usually",
+          "type": "select",
+          "options": ["Withdraw or go quiet", "Argue or push back", "Go along to keep the peace", "Ask an adult for help", "It varies"],
+          "prompt": "in a disagreement they usually"
+        },
+        {
+          "key": "bullying_concern",
+          "label": "Any concern about bullying?",
+          "type": "select",
+          "options": ["No concern", "Possibly", "Yes, it has happened", "Prefer not to say"],
+          "prompt": "bullying concern"
+        }
+      ]
+    },
+    {
+      "id": "needs",
+      "title": "Social and emotional needs",
+      "description": "What matters most to them. How strong is each need?",
+      "store": "social_needs",
+      "fields": [
+        { "key": "belonging", "label": "Feeling part of a group", "type": "scale", "low": "Not much", "high": "A great deal", "prompt": "need to belong and feel part of a group" },
+        { "key": "reciprocity", "label": "Fairness and give-and-take", "type": "scale", "low": "Not much", "high": "A great deal", "prompt": "need for fairness and give-and-take" },
+        { "key": "autonomy", "label": "Having choices and independence", "type": "scale", "low": "Not much", "high": "A great deal", "prompt": "need for choices and independence" },
+        { "key": "recognition", "label": "Praise and recognition", "type": "scale", "low": "Not much", "high": "A great deal", "prompt": "need for praise and recognition" },
+        { "key": "predictability", "label": "Routine and knowing what to expect", "type": "scale", "low": "Not much", "high": "A great deal", "prompt": "need for routine and predictability" },
+        { "key": "one_on_one", "label": "One-to-one attention", "type": "scale", "low": "Not much", "high": "A great deal", "prompt": "need for one-to-one attention" },
+        { "key": "reassurance", "label": "Reassurance that things are okay", "type": "scale", "low": "Not much", "high": "A great deal", "prompt": "need for reassurance" },
+        { "key": "notes", "label": "Anything to add about what they need?", "type": "textarea", "prompt": "notes about needs" }
+      ]
+    },
+    {
+      "id": "wellbeing",
+      "title": "Recent wellbeing",
+      "description": "Changes you have noticed in the last few weeks.",
+      "store": "psychological_profile",
+      "group": "wellbeing",
+      "fields": [
+        { "key": "sleep_change", "label": "Changes in sleep", "type": "scale", "low": "No change", "high": "Big change", "prompt": "recent change in sleep" },
+        { "key": "appetite_change", "label": "Changes in appetite", "type": "scale", "low": "No change", "high": "Big change", "prompt": "recent change in appetite" },
+        { "key": "withdrawal", "label": "Pulling away from family or friends", "type": "scale", "low": "Not at all", "high": "A lot", "prompt": "recently pulling away from others" },
+        { "key": "school_reluctance", "label": "Reluctant to go to school or activities", "type": "scale", "low": "Not at all", "high": "A lot", "prompt": "recently reluctant to go to school or activities" },
+        { "key": "sadness", "label": "Seems sad or tearful", "type": "scale", "low": "Not at all", "high": "A lot", "prompt": "recently seems sad or tearful" },
+        { "key": "stressors", "label": "Recent stressors (move, loss, conflict, exams)", "type": "list", "prompt": "recent stressors" },
+        { "key": "protective_factors", "label": "Trusted people, routines and supports they have", "type": "list", "prompt": "supports they have" },
+        { "key": "strengths", "label": "Strengths and things they are proud of", "type": "list", "prompt": "strengths" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+# Build, migrate and deploy Feelio to Cloud Run.
+#
+#   gcloud builds submit --config deploy/cloudbuild.yaml
+#
+# Reuses the dial2ai project resources (Artifact Registry repo, runtime service
+# account, Cloud SQL instance, VPC). Prerequisites and one-time setup: docs/DEPLOY.md.
+substitutions:
+  _REGION: 'northamerica-northeast2'
+  _AR_REPO: 'feelio' # Artifact Registry repository
+  _SERVICE: 'feelio' # Cloud Run service name and image name
+  # One Secret Manager secret holding the whole .env file (mounted at /secrets/.env).
+  # The knowledge-graph memory settings (KG_ENABLED, EMBEDDING_*, KG_LLM_*, see
+  # .env.example and docs/MEMORY.md) belong in that secret too, so the API keys
+  # for Azure OpenAI never appear in this file or in the service's plain env vars.
+  _SECRET: 'feelio_secrets'
+  _RUNTIME_SA: 'dial2ai-lmr-cloudrun@${PROJECT_ID}.iam.gserviceaccount.com'
+  # Cloud SQL instance connection name (project:region:instance).
+  _CLOUDSQL_INSTANCE: 'dial2ai:northamerica-northeast2:dial2ai-gcp'
+  # Which Insights page the frontend is built with: classic or charts (empty keeps the code default).
+  _INSIGHTS_VIEW: 'charts'
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --build-arg
+      - NEXT_PUBLIC_INSIGHTS_VIEW=${_INSIGHTS_VIEW}
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE}:${SHORT_SHA}
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE}:latest
+      - .
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: [push, --all-tags, "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE}"]
+
+  # Migrations run as a Cloud Run job using the *direct* database URL, because
+  # golang-migrate needs advisory locks. The job runs to completion before deploy.
+  - id: migrate-job
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - jobs
+      - deploy
+      - ${_SERVICE}-migrate
+      - --region=${_REGION}
+      - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE}:${SHORT_SHA}
+      - --command=/feelio
+      - --args=migrate,up
+      - --set-secrets=/secrets/.env=${_SECRET}:latest
+      - --set-env-vars=ENV_FILE=/secrets/.env
+      - --service-account=${_RUNTIME_SA}
+      - --network=default
+      - --subnet=default
+      - --vpc-egress=private-ranges-only
+      - --max-retries=0
+      - --task-timeout=300s
+
+  - id: migrate-run
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args: [run, jobs, execute, "${_SERVICE}-migrate", "--region=${_REGION}", --wait]
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE}:${SHORT_SHA}
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --port=8080
+      - --service-account=${_RUNTIME_SA}
+      - --set-secrets=/secrets/.env=${_SECRET}:latest
+      - --set-env-vars=APP_ENV=production,ENV_FILE=/secrets/.env,MAX_CONCURRENT_CALLS=50,MAX_CALL_MINUTES=30
+      - --network=default
+      - --subnet=default
+      - --vpc-egress=private-ranges-only
+      # Calls are long-lived WebSockets: always-on CPU, one warm instance, max request timeout.
+      - --min-instances=1
+      - --max-instances=10
+      - --concurrency=60
+      - --timeout=3600
+      - --cpu=1
+      - --memory=512Mi
+      - --no-cpu-throttling
+      - --cpu-boost
+      - --session-affinity
+      - --execution-environment=gen2
+
+images:
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE}:${SHORT_SHA}
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE}:latest
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  # Lets _RUNTIME_SA reference ${PROJECT_ID} inside a substitution value.
+  dynamicSubstitutions: true

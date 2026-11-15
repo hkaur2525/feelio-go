@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS memory_cards;
+DROP TABLE IF EXISTS kg_jobs;
