@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Migration pairing",
+      "trigger": "PostFileSave",
+      "description": "On saving an up migration, verify a matching down migration exists.",
+      "matcher": "migrations/[0-9]+_.*\\.up\\.sql$",
+      "action": {
+        "type": "agent",
+        "prompt": "An up migration was just saved in migrations/. Check that a matching `NNNN_name.down.sql` with the same number and name exists and actually reverses the up file. Also check the number follows the highest existing one with no gap or duplicate. If the down file is missing, offer a draft of it. Do not edit already-applied migrations; suggest a new numbered pair instead. Stay silent if everything is in order."
+      }
+    }
+  ]
+}

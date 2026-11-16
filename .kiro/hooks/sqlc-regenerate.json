@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "sqlc regenerate",
+      "trigger": "PostFileSave",
+      "description": "On saving a sqlc query file, regenerate the Go store code.",
+      "matcher": "internal/store/queries/.*\\.sql$",
+      "action": {
+        "type": "agent",
+        "prompt": "A sqlc query file was just saved. Run `make sqlc` from the repo root so internal/store/ matches the .sql source. Never hand-edit the generated Go code. If generation fails, show the error and fix the query. Then run `go build ./...` and report any callers that no longer compile."
+      }
+    }
+  ]
+}

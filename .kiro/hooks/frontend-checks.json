@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Frontend checks",
+      "trigger": "PostFileSave",
+      "description": "On saving frontend source, run typecheck and lint.",
+      "matcher": "(^|/)frontend/(app|components|lib|test)/.*\\.(ts|tsx|js|jsx|mjs|css|json)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A frontend file was just saved. Run `cd frontend && npm run typecheck && npm run lint`. Fix errors that come from the saved file. Report only problems you could not fix; stay silent on success. Do not touch frontend/out, frontend/.next or node_modules."
+      }
+    }
+  ]
+}

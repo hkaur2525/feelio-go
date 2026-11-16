@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Safety review",
+      "trigger": "PostFileSave",
+      "description": "On saving safety-sensitive files, review the change against crisis-handling rules.",
+      "matcher": "(internal/live/prompt\\.go|frontend/lib/profile-questions\\.json)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A safety-sensitive file was just saved (internal/live/prompt.go or frontend/lib/profile-questions.json). Run `git diff` on it and review the change against the rules in .kiro/steering/product.md and docs/GUARDRAILS.md: the companion must stay an AI and not a therapist; crisis-handling instructions must not be weakened or removed; the system prompt must not leak to the browser; no audio storage; no request for data a child should not give. List any rule the change weakens, with the line. Do not edit crisis-line numbers or present anything as legal advice; flag them for human review. If the change is safe, say so in one line."
+      }
+    }
+  ]
+}

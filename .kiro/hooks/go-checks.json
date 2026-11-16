@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Go checks",
+      "trigger": "PostFileSave",
+      "description": "On saving a Go file, run gofmt and go vet on its package.",
+      "matcher": "\\.go$",
+      "action": {
+        "type": "agent",
+        "prompt": "A Go file was just saved. For the package directory containing that file, run `gofmt -l <dir>` and `go vet ./<dir>`. Skip generated code under internal/store/ (sqlc output; never hand-edit it). If gofmt lists files, run `gofmt -w` on them. Fix any vet findings in the file the user saved. Report only problems you could not fix; stay silent on success."
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Docs sync",
+      "trigger": "PostFileSave",
+      "description": "On saving config code, keep .env.example and README in step with env variables.",
+      "matcher": "internal/config/.*\\.go$",
+      "action": {
+        "type": "agent",
+        "prompt": "A config file in internal/config/ was just saved. Compare the environment variables it reads against .env.example and the env documentation in README.md (and docs/DEPLOY.md if it lists variables). Add any new variable to .env.example with a placeholder value and a short comment, and update README.md to match. Flag variables that were removed or renamed. Use placeholders only, never real values. Stay silent if they already agree."
+      }
+    }
+  ]
+}
