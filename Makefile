@@ -3,7 +3,7 @@ GO ?= go
 # Skip Go files that npm packages ship inside frontend/node_modules.
 PKGS = $(shell $(GO) list ./... | grep -v /node_modules/)
 
-.PHONY: dev-db run build test vet fmt migrate-up migrate-down migrate-version sqlc frontend-build frontend-dev docker
+.PHONY: dev-db run build test e2e vet fmt migrate-up migrate-down migrate-version sqlc frontend-build frontend-dev docker
 
 # Local PostgreSQL without Neon or Docker (prints a DATABASE_URL to export).
 dev-db:
@@ -17,6 +17,10 @@ build:
 
 test:
 	$(GO) test -race $(PKGS)
+
+# End-to-end tests: build the real server, run it against PostgreSQL and a fake voice provider.
+e2e:
+	$(GO) test -tags e2e -count=1 -timeout 15m ./e2e/...
 
 vet:
 	$(GO) vet $(PKGS)
