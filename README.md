@@ -1,15 +1,47 @@
 # Feelio
 
-A mobile-first web app where family members can talk with a friendly AI companion avatar, and
-parents get a short summary of each conversation.
+A mobile-first web app where children and other family members talk by voice with a friendly AI companion
+avatar, and parents get a short summary and a longer-term view of how each person is doing.
 
-- **Backend:** Go (`chi`, `pgx`, `sqlc`, `golang-migrate`) serving REST, a WebSocket for live calls,
-  and the static frontend, all from one binary. Talks to the Gemini Live API for voice and
-  a cheap stable model (`gemini-3.6-flash`, falling back to `gemini-2.5-flash`) for summaries.
+## The problem
+
+Many children find it hard to put feelings into words, and busy parents often hear about a bad week only after
+it has passed. A single "How was your day?" gets a one-word answer, and patterns (a recurring worry, a friend
+who keeps coming up, what reliably cheers a child up) are easy to miss.
+
+Feelio gives each family member a low-pressure place to talk. Parents then see:
+- a short **summary and suggested next steps** after every conversation, and
+- **Insights** that build up over time from all conversations: feelings, people, topics and what helps.
+
+The companion is an AI, not a therapist. It does not replace a parent, a teacher or a professional.
+
+## What it does
+
+- **Voice calls with a 3D avatar.** The avatar is rendered in the browser (Three.js, TalkingHead) and lip-syncs
+  from the audio with visemes (HeadAudio). There is no avatar server.
+- **Two voice engines, one switch.** Gemini Live (WebSocket through the Feelio server) or OpenAI / Azure OpenAI
+  Realtime (WebRTC straight from the browser with a short-lived token). See [Voice providers](#voice-providers).
+- **Personalised from a profile.** A 6-step profile per family member (basics, interests, temperament and
+  emotions, communication and social life, social and emotional needs, recent wellbeing) shapes how the
+  companion talks.
+- **Call summaries.** After a call ends, a summary, status and next steps are produced in the background.
+- **Memory and Insights (optional).** Finished calls become a per-child knowledge graph. It gives the companion
+  a short briefing next time and powers the parent **Insights** dashboard. See [Memory and Insights](#memory-and-insights).
+- **Safety by design.** Crisis-handling rules in the prompt, a keyword backstop that flags worrying content to
+  the parent, and no audio storage. See [Safety and privacy notes](#safety-and-privacy-notes).
+
+## Architecture
+
+Diagrams: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (system and call flow).
+
+- **Backend:** Go (`chi`, `pgx`, `sqlc`, `golang-migrate`) serving REST, a WebSocket for Gemini calls,
+  and the static frontend, all from one binary. Uses the Gemini Live API or OpenAI / Azure OpenAI Realtime for
+  voice, and a cheap stable model (`gemini-3.6-flash`, falling back to `gemini-2.5-flash`) for summaries.
 - **Frontend:** Next.js (App Router, static export), TypeScript, React, Tailwind, shadcn/ui-style
   components. The 3D avatar is [TalkingHead](https://github.com/met4citizen/TalkingHead) with
   [HeadAudio](https://github.com/met4citizen/HeadAudio) lip-sync.
-- **Data:** PostgreSQL (Neon). Text transcripts and summaries only; audio is never stored.
+- **Data:** PostgreSQL (Neon) for relational data. With memory enabled, the same database stores the knowledge
+  graph and embeddings (pgvector). Text transcripts and summaries only; audio is never stored.
 - **Deploy:** one Docker image on Google Cloud Run.
 
 ## Layout
@@ -20,7 +52,9 @@ cmd/devdb         local PostgreSQL for development (no Docker or Neon needed)
 internal/
   api/            REST handlers: auth, profile, family members, calls
   auth/           argon2id passwords, JWT access tokens and WebSocket tickets
-  live/           concurrent call sessions, Gemini bridge, transcripts, summaries, sweeper
+  live/           concurrent call sessions, Gemini bridge, transcripts, summaries, sweeper, prompt
+  realtime/       OpenAI / Azure OpenAI WebRTC support (ephemeral token minting)
+  memory/         knowledge graph, extraction pipeline, job queue, briefing and Insights (optional)
   profile/        validation + prompt text for family-member profiles (shared question config)
   web/            static site handler, CSP and security headers
   store/          sqlc-generated queries (edit internal/store/queries/*.sql, run `make sqlc`)
@@ -28,7 +62,7 @@ internal/
 migrations/       NNNN_name.{up,down}.sql
 frontend/         Next.js app (frontend/out is embedded into the Go binary)
 deploy/           Cloud Run service + Cloud Build config
-docs/             DEPLOY.md, RUNBOOK.md, MEMORY.md, REALTIME.md, UPGRADING_TALKINGHEAD.md
+docs/             DEPLOY.md, RUNBOOK.md, MEMORY.md, REALTIME.md, ARCHITECTURE.md, UPGRADING_TALKINGHEAD.md
 ```
 
 ## Run it locally
@@ -50,7 +84,7 @@ To iterate on the UI with hot reload, run the Go server as above and, in `fronte
 `NEXT_PUBLIC_API_BASE=http://localhost:8080 npm run dev` (open http://localhost:3000; add
 `http://localhost:3000` to `ALLOWED_ORIGINS` in `.env`).
 
-Without `GEMINI_API_KEY` everything except voice calls works.
+Without `GEMINI_API_KEY` everything except Gemini voice calls and summaries works.
 
 To use Neon instead of the local database, put the **pooled** connection string in `DATABASE_URL`
 (with `DATABASE_SIMPLE_PROTOCOL=true`) and the **direct** one in `DATABASE_URL_DIRECT` (used for migrations).
@@ -70,7 +104,7 @@ Set `TEST_DATABASE_URL` to use your own database instead (it will be wiped), or
 The embedded PostgreSQL has no pgvector, so it only gets the core migrations. Tests for the memory feature
 (knowledge graph) skip unless `TEST_DATABASE_URL` points at a PostgreSQL with pgvector; see `docs/MEMORY.md`.
 
-## How a call works
+## How a call works (Gemini Live)
 
 1. The browser asks `POST /api/v1/calls` for a call and a 30-second signed **ticket**.
 2. It opens `wss://…/ws/call?ticket=…`; audio flows as binary frames (PCM16 mono 24 kHz), control
@@ -138,12 +172,36 @@ parent. **This is product design, not legal advice**: children's-data rules (COP
 similar), crisis-line numbers (`internal/live/prompt.go`) and the psychological question wording
 (`frontend/lib/profile-questions.json`) need review by qualified people before launch.
 
-## Memory
+## Memory and Insights
 
-Optionally (`KG_ENABLED=true`), finished calls are turned into a per-child knowledge graph that gives the
-companion a short briefing next time and powers **Insights** for parents. Transcripts are then sent to the
-configured LLM and embedding providers, so read `docs/MEMORY.md` first.
+Optionally (`KG_ENABLED=true`, off by default), finished calls are turned into a per-child knowledge graph.
+The graph has two uses:
+
+1. **A short briefing for the companion** at the start of the next call (people, things the child enjoys, what
+   helped, topics to handle gently).
+2. **Insights for parents**, under **Insights** in the dashboard. Pick a family member to see:
+   - **Feelings over time:** how emotions change across calls.
+   - **People:** who the child mentions most, and how they relate to the child.
+   - **Recurring topics:** what comes up again and again.
+   - **What helps:** coping strategies and activities, with the reason each one is listed.
+   - **Recent changes:** things that came up more often lately.
+   - **"Why?" and "Forget":** each item links to the conversations and quotes behind it, and the parent can
+     remove an item or clear the child's whole memory.
+
+How the graph is built (a design adapted from our earlier Chronograph project, rebuilt in Go for Feelio):
+
+1. A background worker takes each finished call from a durable job queue.
+2. **LLM call 1** extracts grounded claims (with short quotes) from the transcript.
+3. **LLM call 2** turns those claims into entities (nodes) and relationships (edges). It never sees the raw
+   transcript.
+4. Entities are matched to existing ones using embeddings (pgvector), then written with an append-only mention
+   log. Counts and recency-weighted scores are derived from that log, so the graph evolves with every call and
+   re-processing a call is safe.
+
+Every claim is tagged `stated`, `observed` or `inferred`. Inferred items are shown to parents as "Our
+interpretation" and are never given to the companion. Transcripts are sent to the configured LLM and embedding
+providers when this feature is on, so read `docs/MEMORY.md` first.
 
 See `docs/DEPLOY.md` to deploy, `docs/RUNBOOK.md` for operations, `docs/MEMORY.md` for the memory feature,
-`docs/REALTIME.md` for the OpenAI / Azure OpenAI voice providers, and
+`docs/REALTIME.md` for the OpenAI / Azure OpenAI voice providers, `docs/ARCHITECTURE.md` for diagrams, and
 `docs/UPGRADING_TALKINGHEAD.md` for keeping the avatar libraries current.

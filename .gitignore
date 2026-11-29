@@ -44,3 +44,4 @@ node_modules/
 *.db
 # Node.js backend port (work in progress, not checked into main for now)
 backend-nodejs/
+docs/feelio-architecture.pdf
