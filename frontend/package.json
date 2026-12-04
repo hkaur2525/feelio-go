@@ -43,7 +43,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "4.7.0",
     "axe-core": "4.10.3",
-    "eslint": "^9",
+    "eslint": "^10",
     "eslint-config-next": "16.4.3",
     "jsdom": "26.1.0",
     "tailwindcss": "^4",
